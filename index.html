@@ -1,2 +1,43 @@
-<h1>무늬</h1>
-<p>반갑습니다.</p>
+---
+---
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ site.title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#fffefc; --fg:#161616; --fg-soft:rgba(22,22,22,0.62); --rule:rgba(22,22,22,0.16);
+         --font-hangul:'Noto Serif KR','Noto Serif CJK KR',serif; --font-latin:'EB Garamond',Georgia,serif; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-latin); }
+  ::selection{ background:var(--fg); color:var(--bg); }
+  .home{ max-width:720px; margin:0 auto; padding:80px 24px 120px; }
+  .home h1{ font-family:var(--font-hangul); font-weight:600; font-size:clamp(26px,4vw,36px); margin:0 0 48px; }
+  .article-list{ list-style:none; margin:0; padding:0; }
+  .article-list li{ border-top:1px solid var(--rule); padding:28px 0; }
+  .article-list li:last-child{ border-bottom:1px solid var(--rule); }
+  .article-list a.title{ display:block; font-family:var(--font-hangul); font-weight:600; font-size:21px; line-height:1.5; color:var(--fg); text-decoration:none; }
+  .article-list a.title:hover{ text-decoration:underline; }
+  .article-list .meta{ font-size:13px; color:var(--fg-soft); margin:8px 0 10px; }
+  .article-list .excerpt{ font-size:15.5px; line-height:1.7; color:var(--fg-soft); margin:0; }
+</style>
+</head>
+<body>
+<main class="home">
+  <h1 lang="ko">{{ site.title }}</h1>
+  <ul class="article-list">
+    {% for post in site.posts %}
+    <li>
+      <a class="title" href="{{ post.url | relative_url }}" lang="ko">{{ post.title }}</a>
+      <p class="meta">{{ post.date | date: "%Y년 %-m월 %-d일" }}{% if post.reading_time %} · 읽는 시간 약 {{ post.reading_time }}{% endif %}</p>
+      {% if post.excerpt %}<p class="excerpt" lang="ko">{{ post.excerpt | strip_html }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</main>
+</body>
+</html>

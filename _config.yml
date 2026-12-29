@@ -1,0 +1,7 @@
+title: 인문학 웹진
+# 저장소 이름이 USER.github.io 라면 baseurl은 비워 두세요.
+# 일반 저장소(예: my-webzine)라면 baseurl: "/my-webzine" 으로 바꾸세요.
+url: "https://USER.github.io"
+baseurl: ""
+timezone: Asia/Seoul
+markdown: kramdown
