@@ -1,0 +1,7 @@
+NotoSerifKR-Jamo.woff2
+
+Noto Serif KR (variable weight) 에서 옛한글 자모 영역(U+1100-11FF, U+3130-318F, U+A960-A97F, U+D7B0-D7FF)과
+글자 조합 기능(ljmo/vjmo/tjmo 등)만 추려 낸 부분 글꼴(subset)입니다.
+
+원본: Noto Serif KR, (c) 2017-2024 Adobe (http://www.adobe.com/), Google Fonts 배포본
+라이선스: SIL Open Font License, Version 1.1  (https://openfontlicense.org)
