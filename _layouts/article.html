@@ -14,7 +14,9 @@
   font-family:'NSK Jamo';
   src:url('{{ '/assets/fonts/NotoSerifKR-Jamo.woff2' | relative_url }}') format('woff2');
   font-weight:200 900; font-style:normal; font-display:swap;
-  unicode-range:U+1100-11FF, U+3130-318F, U+A960-A97F, U+D7B0-D7FF;
+  /* 첫가끝 자모(1100–11FF, A960–A97F, D7B0–D7FF) 전체 + 호환 자모 중 "옛 글자"(3165–318E)만.
+     현대 호환 자모(ㄱ ㅏ ㅋㅋ 등, 3131–3163)는 본체 Noto Serif KR이 그린다. */
+  unicode-range:U+1100-11FF, U+3165-318E, U+A960-A97F, U+D7B0-D7FF;
 }
 
 :root{
@@ -518,6 +520,40 @@ body.progress-hidden #progress-track{ display:none; }
 <script>
 (function(){
   "use strict";
+
+  /* ── 현대 한글 자모 분해형(NFD) → 완성형(NFC) 정리 ──
+     "한"이 ㅎ+ㅏ+ㄴ 세 개의 첫가끝 자모로 저장된 글(macOS 복사, PDF 등)은 옛한글 조각 글꼴('NSK Jamo')이 맡게 되는데,
+     이 글꼴에는 완성형 글자가 없어서 자모를 조합한 모양으로 그려져 글자 모양과 간격이 달라진다(Windows Chromium 등).
+     그래서 "표준 현대 음절(초성+중성+종성 선택)만으로 이루어진 자모 덩어리"만 완성형으로 합친다.
+     · 덩어리 안에 옛 자모(아래아 ᆞ, ᅀ 등 현대 음절 범위 밖의 자모)가 하나라도 있으면 그 덩어리는 건드리지 않는다.
+       (예: ᄀ+ᆞ, ᄒ+ᆞ+ᆫ 은 그대로 옛한글 조합으로 그려진다)
+     · <pre>, <code> 안(소스 코드)도 건드리지 않는다. */
+  (function composeModernHangul(){
+    var HAS    = /[\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF]/;
+    var RUN    = /[\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF]+/g;
+    var MODERN = /^(?:[\u1100-\u1112][\u1161-\u1175][\u11A8-\u11C2]?)+$/;
+    var SYL    = /([\u1100-\u1112])([\u1161-\u1175])([\u11A8-\u11C2])?/g;
+    function fix(str){
+      return str.replace(RUN, function(run){
+        if (!MODERN.test(run)) return run;
+        return run.replace(SYL, function(m, l, v, t){
+          return String.fromCharCode(0xAC00 +
+            ((l.charCodeAt(0) - 0x1100) * 21 + (v.charCodeAt(0) - 0x1161)) * 28 +
+            (t ? t.charCodeAt(0) - 0x11A7 : 0));
+        });
+      });
+    }
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())){
+      var before = node.nodeValue;
+      if (!HAS.test(before)) continue;
+      var p = node.parentNode;
+      if (p && p.closest && p.closest('pre, code, script, style, textarea')) continue;
+      var after = fix(before);
+      if (after !== before) node.nodeValue = after;
+    }
+  })();
 
   var body        = document.body;
   var articleBody = document.getElementById('article-body');
