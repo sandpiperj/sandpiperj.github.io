@@ -30,11 +30,11 @@
   --note-gap:      40px;
   --col-left:      clamp(0px, calc((100% - var(--content-width)) / 2), calc(100% - var(--content-width) - var(--note-gap) - var(--note-width)));
 
-  --font-hangul: 'NSK Jamo', 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, serif;                 
+  --font-hangul: 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, serif;                 
   --font-hanja:  'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, serif;
   --font-kana:   'Noto Serif JP', 'Noto Serif CJK JP', 'Noto Serif KR', serif;
-  --font-latin:  'NSK Jamo', 'EB Garamond', Georgia, 'Noto Serif KR', 'Noto Serif CJK KR', 'Noto Serif JP', 'Times New Roman', serif;
-  --font-other:  'NSK Jamo', Georgia, 'Times New Roman', 'Noto Serif KR', serif;
+  --font-latin:  'EB Garamond', Georgia, 'Noto Serif KR', 'Noto Serif CJK KR', 'Noto Serif JP', 'Times New Roman', serif;
+  --font-other:  Georgia, 'Times New Roman', 'Noto Serif KR', serif;
   --font-mono:   'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -518,14 +518,6 @@ body.progress-hidden #progress-track{ display:none; }
 <script>
 (function(){
   "use strict";
-
-  /* ── 현대 한글 자모 분해형(NFD) → 완성형(NFC) 정리 ──
-     "한"이 ㅎ+ㅏ+ㄴ 세 개의 첫가끝 자모로 저장된 글(macOS 복사, PDF 등)은 옛한글 조각 글꼴('NSK Jamo')이 맡게 되는데,
-     이 글꼴에는 완성형 글자가 없어서 자모를 조합한 모양으로 그려져 글자 모양과 간격이 달라진다(Windows Chromium 등).
-     그래서 "표준 현대 음절(초성+중성+종성 선택)만으로 이루어진 자모 덩어리"만 완성형으로 합친다.
-     · 덩어리 안에 옛 자모(아래아 ᆞ, ᅀ 등 현대 음절 범위 밖의 자모)가 하나라도 있으면 그 덩어리는 건드리지 않는다.
-       (예: ᄀ+ᆞ, ᄒ+ᆞ+ᆫ 은 그대로 옛한글 조합으로 그려진다)
-     · <pre>, <code> 안(소스 코드)도 건드리지 않는다. */
   (function composeModernHangul(){
     var HAS    = /[\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF]/;
     var RUN    = /[\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF]+/g;
@@ -552,7 +544,35 @@ body.progress-hidden #progress-track{ display:none; }
       if (after !== before) node.nodeValue = after;
     }
   })();
-
+  (function wrapOldHangul(){
+    var HAS = /[\u1100-\u11FF\u3165-\u318E\uA960-\uA97F\uD7B0-\uD7FF]/;
+    var RE  = /([\uAC00-\uD7A3])?([\u1100-\u11FF\u3165-\u318E\uA960-\uA97F\uD7B0-\uD7FF]+)/g;
+    var LEAD_VT = /^[\u1160-\u11FF\uD7B0-\uD7FF]/;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var targets = [], node;
+    while ((node = walker.nextNode())){
+      if (!HAS.test(node.nodeValue)) continue;
+      var p = node.parentNode;
+      if (!p || !p.closest || p.closest('pre, code, script, style, textarea, .ohg')) continue;
+      targets.push(node);
+    }
+    targets.forEach(function(tn){
+      var s = tn.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      RE.lastIndex = 0;
+      while ((m = RE.exec(s))){
+        var start = m.index, pre = m[1] || '', jamo = m[2];
+        if (pre && !LEAD_VT.test(jamo)){ start += pre.length; pre = ''; }
+        if (start > last) frag.appendChild(document.createTextNode(s.slice(last, start)));
+        var span = document.createElement('span');
+        span.className = 'ohg';
+        span.textContent = pre.normalize('NFD') + jamo;
+        frag.appendChild(span);
+        last = RE.lastIndex;
+      }
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      tn.parentNode.replaceChild(frag, tn);
+    });
+  })();
   var body        = document.body;
   var articleBody = document.getElementById('article-body');
 
